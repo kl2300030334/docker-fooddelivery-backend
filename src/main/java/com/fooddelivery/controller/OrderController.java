@@ -24,7 +24,7 @@ import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("api/order")
-@CrossOrigin(origins = "http://localhost:3000", allowCredentials = "true")
+@CrossOrigin(origins = {"http://localhost:3000", "http://localhost:5173"}, allowCredentials = "true")
 public class OrderController {
 
     @Autowired
@@ -43,8 +43,8 @@ public class OrderController {
             String userEmail = jwtUtil.extractUsername(token);
             Order order = orderService.placeOrder(userEmail, orderRequest);
             Map<String, String> data = new HashMap<>();
-            // Mock session URL for payment gateway integration
-            data.put("sessionUrl", "https://checkout.stripe.com/mock-session/" + order.getId());
+            // Redirect to frontend verify route simulating payment gateway return
+            data.put("sessionUrl", "http://localhost:5173/verify?success=true&orderId=" + order.getId());
             return ResponseEntity.ok(ApiResponse.success("Order placed successfully", data));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
@@ -65,7 +65,21 @@ public class OrderController {
         }
     }
 
-    
+    @PostMapping("verify")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> verifyPayment(@RequestBody Map<String, String> body) {
+        try {
+            boolean success = Boolean.parseBoolean(body.getOrDefault("success", "false"));
+            Long orderId = Long.parseLong(body.get("orderId"));
+            Order order = orderService.verifyAndUpdatePayment(orderId, success);
+            Map<String, Object> data = new HashMap<>();
+            data.put("orderId", order.getId());
+            data.put("paymentStatus", order.getPaymentStatus());
+            data.put("status", order.getStatus());
+            return ResponseEntity.ok(ApiResponse.success("Payment verification processed", data));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
+        }
+    }
     }
 
 

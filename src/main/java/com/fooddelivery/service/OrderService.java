@@ -82,7 +82,20 @@ public class OrderService {
         return orderRepository.findByStatus(status);
     }
 
-    
+    public Order verifyAndUpdatePayment(Long orderId, boolean success) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new RuntimeException("Order not found"));
+
+        if (success) {
+            order.setPaymentStatus(Order.PaymentStatus.PAID);
+            order.setStatus(Order.OrderStatus.CONFIRMED);
+        } else {
+            order.setPaymentStatus(Order.PaymentStatus.FAILED);
+            order.setStatus(Order.OrderStatus.CANCELLED);
+        }
+
+        return orderRepository.save(order);
+    }
 }
 
 

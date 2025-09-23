@@ -35,3 +35,7 @@ INSERT INTO foods (name, description, price, image_url, category, is_available) 
 
 
 
+
+
+
+
